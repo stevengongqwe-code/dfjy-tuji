@@ -38,6 +38,6 @@ python3 -m py_compile build_data.py
 node --check app.js recall.js data.js
 ```
 
-## License
+## 说明与版权
 
-前端代码与构建脚本基于 [MIT License](LICENSE) 开源（课程复习题库内容仅供学习参考）。
+本项目仅供课程学习与个人参考，未附加开源授权协议，保留相关权利。
