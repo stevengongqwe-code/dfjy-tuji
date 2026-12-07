@@ -18,12 +18,25 @@ var TAB = "outline";
 var open = {};                 // 展开状态
 var q = "";                    // 搜索词
 var mastered = [];
-try { mastered = JSON.parse(localStorage.getItem("dfjy_m2") || "[]"); } catch(e) { mastered = []; }
+try {
+  var parsedMastered = JSON.parse(localStorage.getItem("dfjy_m2") || "[]");
+  if (Array.isArray(parsedMastered)) mastered = parsedMastered;
+} catch(e) { mastered = []; }
 var qi = 0, qscore = 0, qdone = false;
 
 function saveM(){ try{ localStorage.setItem("dfjy_m2", JSON.stringify(mastered)); }catch(e){} }
 function el(id){ return document.getElementById(id); }
-function esc(s){ return String(s); }
+function esc(s){
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+function rich(s){
+  return esc(s).replace(/&lt;(\/?b)&gt;/g, "<$1>");
+}
 
 /* ---------- 初始化头部与导航 ---------- */
 function init(){
@@ -57,7 +70,11 @@ function go(id){
 function render(){
   var m = el("main");
   if(TAB === "quiz"){ renderQuiz(); return; }
-  if(TAB === "recall"){ window.Recall.render(m, D); return; }
+  if(TAB === "recall"){
+    if(window.Recall && typeof window.Recall.render === "function") window.Recall.render(m, D);
+    else m.innerHTML = '<div class="card">抽背模块未加载，请刷新页面重试。</div>';
+    return;
+  }
   var html = "";
   if(TAB === "outline") html = vOutline();
   else if(TAB === "nouns") html = vNouns();
@@ -99,6 +116,7 @@ function vNouns(){
   h += '<div class="stat" id="stat"></div><div id="list"></div>';
   setTimeout(function(){
     var box = el("sBox");
+    if(!box) return;
     box.addEventListener("input", function(){ q = box.value.trim(); drawNouns(); });
     drawNouns();
   }, 0);
@@ -114,8 +132,8 @@ function drawNouns(){
     var i = o.i, n = o.n, op = open["n"+i], on = mastered.indexOf(i) >= 0;
     return '<div class="q-card' + (op ? " open" : "") + '">' +
       '<div class="q-head" onclick="App.tn(' + i + ')"><span class="idx">' + (i+1) + '</span>' +
-      '<span>' + n[0] + '</span><span class="arrow">▶</span></div>' +
-      '<div class="q-body"><div>' + n[1] + '</div>' +
+      '<span>' + rich(n[0]) + '</span><span class="arrow">▶</span></div>' +
+      '<div class="q-body"><div>' + rich(n[1]) + '</div>' +
       '<button class="master' + (on ? " on" : "") + '" onclick="event.stopPropagation();App.mm(' + i + ',this)">' +
       (on ? "✓ 已掌握" : "标记已掌握") + '</button></div></div>';
   }).join("");
@@ -127,6 +145,7 @@ function vList(data, kind){
   h += '<div class="stat" id="stat"></div><div id="list"></div>';
   setTimeout(function(){
     var box = el("sBox");
+    if(!box) return;
     box.addEventListener("input", function(){ q = box.value.trim(); drawList(data, kind); });
     drawList(data, kind);
   }, 0);
@@ -142,11 +161,11 @@ function drawList(data, kind){
   if(!arr.length){ el("list").innerHTML = '<div class="empty">没找到，换个词试试</div>'; return; }
   el("list").innerHTML = arr.map(function(o){
     var i = o.i, d = o.d, key = kind + i, op = open[key];
-    var body = '<ul>' + d[1].map(function(l){ return '<li>' + l + '</li>'; }).join("") + '</ul>';
-    if(d[2]) body += '<div class="note">💡 ' + d[2] + '</div>';
+    var body = '<ul>' + d[1].map(function(l){ return '<li>' + rich(l) + '</li>'; }).join("") + '</ul>';
+    if(d[2]) body += '<div class="note">💡 ' + rich(d[2]) + '</div>';
     return '<div class="qa' + (op ? " open" : "") + '">' +
       '<div class="qa-h" onclick="App.tg(\'' + key + '\')">' +
-      '<span class="no">' + (i+1) + '</span><span>' + d[0] + '</span></div>' +
+      '<span class="no">' + (i+1) + '</span><span>' + rich(d[0]) + '</span></div>' +
       '<div class="qa-b">' + body + '</div></div>';
   }).join("");
 }

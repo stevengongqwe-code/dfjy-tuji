@@ -1,0 +1,46 @@
+name: Static Site Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dfjy-tuji-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax & data structure check
+        run: |
+          set -euo pipefail
+          python3 -m py_compile build_data.py
+          node --check app.js recall.js data.js
+          node -e '
+            const fs = require("node:fs");
+            const vm = require("node:vm");
+            const ctx = { window: {} };
+            vm.runInNewContext(fs.readFileSync("data.js", "utf8"), ctx);
+            const d = ctx.window.DATA;
+            for (const k of ["meta", "outline", "nouns", "shorts", "essays", "quiz", "calc", "paper", "quick"]) {
+              if (!d || !d[k]) throw new Error("Missing key: " + k);
+            }
+            console.log("DATA OK:", {
+              nouns: d.nouns.length,
+              shorts: d.shorts.length,
+              essays: d.essays.length,
+              quiz: d.quiz.length,
+            });
+          '
